@@ -1,0 +1,1497 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>E-Book PAI: Menghindari Perilaku Zalim</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Fredoka (ceria/edukatif), Plus Jakarta Sans (bacaan bersih), Amiri (Arab) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Fredoka', 'sans-serif'],
+            sans: ['Plus Jakarta Sans', 'sans-serif'],
+            arabic: ['Amiri', 'serif'],
+          },
+          colors: {
+            cream: '#FFFDF7',
+            paper: '#FAF5E8',
+            teal: {
+              50: '#F0FDFA',
+              100: '#CCFBF1',
+              500: '#14B8A6',
+              600: '#0D9488',
+              700: '#0F766E',
+              800: '#115E59',
+              900: '#134E4A',
+            },
+            amberwarm: {
+              100: '#FEF3C7',
+              400: '#FBBF24',
+              500: '#F59E0B',
+              600: '#D97706',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: radial-gradient(circle at top left, #e0f2fe 0%, #f0fdfa 45%, #fef3c7 100%);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Efek Buku Portrait 3D */
+    .book-stage {
+      perspective: 2200px;
+    }
+
+    .book-frame {
+      position: relative;
+      background: linear-gradient(90deg, #0f766e 0%, #115e59 100%);
+      border-radius: 18px;
+      padding: 8px;
+      box-shadow:
+        0 25px 50px -12px rgba(15, 23, 42, 0.28),
+        0 0 0 1px rgba(255, 255, 255, 0.4) inset;
+    }
+
+    .page-sheet {
+      position: relative;
+      background-color: #FFFDF7;
+      background-image:
+        radial-gradient(rgba(13, 148, 136, 0.04) 1px, transparent 1px);
+      background-size: 20px 20px;
+      border-radius: 12px;
+      box-shadow:
+        inset 12px 0 24px -16px rgba(0, 0, 0, 0.14),
+        0 4px 14px rgba(0, 0, 0, 0.08);
+      overflow-y: auto;
+      overflow-x: hidden;
+      transform-origin: left center;
+      transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+      scrollbar-width: thin;
+      scrollbar-color: #99f6e4 transparent;
+    }
+
+    .page-sheet::-webkit-scrollbar {
+      width: 6px;
+    }
+    .page-sheet::-webkit-scrollbar-thumb {
+      background-color: #99f6e4;
+      border-radius: 999px;
+    }
+
+    .page-sheet.flip-out-next {
+      animation: flipOutNext 0.32s ease forwards;
+    }
+    .page-sheet.flip-in-next {
+      animation: flipInNext 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .page-sheet.flip-out-prev {
+      animation: flipOutPrev 0.32s ease forwards;
+    }
+    .page-sheet.flip-in-prev {
+      animation: flipInPrev 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes flipOutNext {
+      0% { transform: rotateY(0deg) scale(1); opacity: 1; }
+      100% { transform: rotateY(-18deg) translateX(-16px) scale(0.98); opacity: 0; }
+    }
+    @keyframes flipInNext {
+      0% { transform: rotateY(16deg) translateX(18px) scale(0.98); opacity: 0; }
+      100% { transform: rotateY(0deg) translateX(0) scale(1); opacity: 1; }
+    }
+    @keyframes flipOutPrev {
+      0% { transform: rotateY(0deg) scale(1); opacity: 1; }
+      100% { transform: rotateY(18deg) translateX(16px) scale(0.98); opacity: 0; }
+    }
+    @keyframes flipInPrev {
+      0% { transform: rotateY(-16deg) translateX(-18px) scale(0.98); opacity: 0; }
+      100% { transform: rotateY(0deg) translateX(0) scale(1); opacity: 1; }
+    }
+
+    /* Tulisan Arab RTL */
+    .arabic-text {
+      font-family: 'Amiri', serif;
+      direction: rtl;
+      line-height: 2;
+    }
+
+    /* Shadow punggung buku */
+    .book-spine-shadow {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 18px;
+      background: linear-gradient(90deg, rgba(15, 23, 42, 0.16) 0%, rgba(15, 23, 42, 0.04) 45%, transparent 100%);
+      pointer-events: none;
+      border-top-left-radius: 12px;
+      border-bottom-left-radius: 12px;
+      z-index: 2;
+    }
+
+    /* Custom Toast Notification (pengganti alert) */
+    #toast-msg {
+      transition: all 0.3s ease;
+    }
+  </style>
+</head>
+<body class="flex flex-col min-h-screen text-slate-800 select-none sm:select-auto">
+
+  <!-- Toast Message Box -->
+  <div id="toast-msg" class="fixed top-4 right-4 z-50 hidden max-w-xs bg-teal-800 text-white px-4 py-3 rounded-xl shadow-lg border border-teal-500 text-sm font-medium flex items-center gap-2">
+    <span id="toast-icon">✅</span>
+    <span id="toast-text">Berhasil disimpan!</span>
+  </div>
+
+  <!-- Header Toolbar Atas -->
+  <header class="w-full max-w-5xl mx-auto px-3 sm:px-6 pt-3 pb-2 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-teal-600 text-white flex items-center justify-center shadow-md font-display font-bold text-lg">
+        ظ
+      </div>
+      <div class="leading-tight">
+        <h1 class="font-display font-bold text-teal-900 text-sm sm:text-base">Menghindari Perilaku Zalim</h1>
+        <p class="text-[11px] sm:text-xs text-slate-500">E-Book PAI (Akhlak) Kelas X • Apriyanti</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5 sm:gap-2">
+      <!-- Tombol Daftar Isi -->
+      <button onclick="goToPage(5)" title="Ke Daftar Isi (Hal. 5)"
+        class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-white hover:bg-teal-50 text-teal-700 border border-teal-200 shadow-sm text-xs font-semibold flex items-center gap-1.5 transition active:scale-95">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10"/></svg>
+        <span class="hidden sm:inline">Daftar Isi</span>
+      </button>
+
+      <!-- Tombol Toggle Suara -->
+      <button id="btn-sound" onclick="toggleSound()" title="Aktifkan/Matikan Efek Suara"
+        class="p-2 rounded-xl bg-white hover:bg-amber-50 text-amber-600 border border-amber-200 shadow-sm transition active:scale-95">
+        <svg id="icon-sound-on" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zm4.54 3.46a5 5 0 010 7.07m2.83-9.9a9 9 0 010 12.73"/></svg>
+        <svg id="icon-sound-off" class="w-4 h-4 hidden text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zm10 4l-6 6m0-6l6 6"/></svg>
+      </button>
+
+      <!-- Tombol Fullscreen -->
+      <button onclick="toggleFullscreen()" title="Layar Penuh"
+        class="p-2 rounded-xl bg-white hover:bg-sky-50 text-sky-600 border border-sky-200 shadow-sm transition active:scale-95">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5v-4m0 4h-4m4 0l-5-5"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Area Utama Flipbook (Portrait di tengah layar) -->
+  <main class="flex-1 flex flex-col items-center justify-center px-3 sm:px-6 py-2">
+    <div class="book-stage w-full max-w-[540px] md:max-w-[560px]">
+      <div class="book-frame">
+        <div class="book-spine-shadow"></div>
+        <!-- Kontainer Halaman Aktif -->
+        <article id="book-page" class="page-sheet w-full h-[70vh] sm:h-[74vh] max-h-[760px] min-h-[500px] p-5 sm:p-7 flex flex-col justify-between">
+          <!-- Isi halaman akan dirender oleh JavaScript -->
+        </article>
+      </div>
+    </div>
+
+    <!-- Bar Progress Tipis -->
+    <div class="w-full max-w-[540px] md:max-w-[560px] mt-3 px-1">
+      <div class="w-full h-1.5 bg-teal-100 rounded-full overflow-hidden">
+        <div id="progress-bar" class="h-full bg-gradient-to-r from-teal-500 to-amber-400 rounded-full transition-all duration-300" style="width: 5%"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer Toolbar Navigasi Bawah -->
+  <footer class="w-full max-w-[560px] mx-auto px-3 pb-4 pt-1">
+    <div class="bg-white/90 backdrop-blur-md border border-teal-100 rounded-2xl shadow-lg px-3 py-2 flex items-center justify-between gap-2">
+      <!-- Tombol Sebelumnya -->
+      <button id="btn-prev" onclick="prevPage()"
+        class="px-3 sm:px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:bg-slate-200 disabled:text-slate-400 text-white font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition active:scale-95">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+        <span>Sebelumnya</span>
+      </button>
+
+      <!-- Indikator & Lompat Halaman -->
+      <div class="flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-700">
+        <span>Hal.</span>
+        <input id="page-input" type="number" min="1" max="20" value="1"
+          onchange="jumpFromInput(this.value)"
+          class="w-12 text-center py-1 rounded-lg border border-teal-200 bg-teal-50/50 text-teal-800 focus:outline-none focus:ring-2 focus:ring-teal-500 font-bold" />
+        <span class="text-slate-400">/ 20</span>
+      </div>
+
+      <!-- Tombol Berikutnya -->
+      <button id="btn-next" onclick="nextPage()"
+        class="px-3 sm:px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:bg-slate-200 disabled:text-slate-400 text-white font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition active:scale-95">
+        <span>Berikutnya</span>
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+    <p class="text-center text-[11px] text-slate-500 mt-1.5">
+      Tips: Gunakan tombol panah kiri/kanan (← / →) di keyboard atau geser layar untuk membalik halaman.
+    </p>
+  </footer>
+
+  <script>
+    // =====================================================
+    // STATE APLIKASI
+    // =====================================================
+    const TOTAL_PAGES = 20;
+    let currentPage = 1;
+    let soundEnabled = true;
+    let isAnimating = false;
+    let uploadedVideoURL = null;
+
+    // Jawaban Kuis yang dipilih siswa
+    const quizAnswers = {
+      1: null, 2: null, 3: null, 4: null, 5: null
+    };
+    let quizSubmitted = false;
+
+    const quizData = {
+      1: {
+        question: "Secara bahasa, zalim berarti ...",
+        options: {
+          A: "Meletakkan sesuatu bukan pada tempatnya",
+          B: "Berbuat baik kepada sesama",
+          C: "Menjaga amanah",
+          D: "Bersabar atas musibah"
+        },
+        answer: "A",
+        explanation: "Secara bahasa (etimologi), kata 'zulm' (ظلم) berarti meletakkan sesuatu bukan pada tempatnya, atau bermakna kegelapan dan aniaya."
+      },
+      2: {
+        question: "Menurut QS. Luqman ayat 13, kezaliman yang paling besar adalah ...",
+        options: {
+          A: "Berbohong",
+          B: "Syirik",
+          C: "Malas belajar",
+          D: "Bertengkar"
+        },
+        answer: "B",
+        explanation: "Dalam QS. Luqman ayat 13 ditegaskan: 'Innas syirka lazhulmun 'azhiim' yang artinya sesungguhnya mempersekutukan Allah (syirik) adalah kezaliman yang besar."
+      },
+      3: {
+        question: "Mengejek teman karena nilainya rendah termasuk zalim kepada ...",
+        options: {
+          A: "Allah",
+          B: "Diri sendiri",
+          C: "Sesama",
+          D: "Hewan"
+        },
+        answer: "C",
+        explanation: "Mengejek, menghina, atau merendahkan orang lain menyakiti perasaan dan harga diri orang tersebut, sehingga termasuk zalim kepada sesama manusia."
+      },
+      4: {
+        question: "Salah satu dampak perilaku zalim adalah ...",
+        options: {
+          A: "Hubungan pertemanan menjadi rusak",
+          B: "Mendapat banyak teman",
+          C: "Hati menjadi tenang",
+          D: "Semua guru senang"
+        },
+        answer: "A",
+        explanation: "Perilaku zalim menimbulkan sakit hati, kebencian, dan hilangnya rasa percaya sehingga hubungan pertemanan menjadi rusak."
+      },
+      5: {
+        question: "Sikap yang tepat setelah menyadari telah menzalimi teman adalah ...",
+        options: {
+          A: "Mengabaikannya",
+          B: "Menyalahkan korban",
+          C: "Segera meminta maaf dan memperbaiki kesalahan",
+          D: "Menunggu dimarahi guru"
+        },
+        answer: "C",
+        explanation: "Syarat bertobat dari kezaliman kepada sesama adalah menyesali perbuatan, segera meminta maaf secara tulus, dan memperbaiki kesalahan."
+      }
+    };
+
+    // Data catatan interaktif (Hal 7 & Hal 14)
+    let observasiNote = localStorage.getItem('pai_observasi_note') || '';
+    let diskusiBentuk = localStorage.getItem('pai_diskusi_bentuk') || '';
+    let diskusiSolusi = localStorage.getItem('pai_diskusi_solusi') || '';
+
+    // Data Refleksi Diri (Hal 18)
+    let refleksiData = JSON.parse(localStorage.getItem('pai_refleksi_zalim') || '{"q1":"","q2":"","q3":""}');
+
+    // 9 Adegan Video Animasi (Hal 13)
+    const videoScenes = [
+      { no: 1, title: "Pembukaan", time: "00:00 - 00:30", desc: "Narator membuka pembelajaran PAI Akhlak tentang pentingnya menghindari perilaku zalim dan memperkenalkan judul modul." },
+      { no: 2, title: "Cerita Raka dan Dika", time: "00:30 - 01:25", desc: "Di halaman sekolah, Raka mengejek nilai ulangan Dika yang rendah. Dika tampak sedih dan murung. Pak Guru datang melerai dan mengajak mereka berdiskusi." },
+      { no: 3, title: "Pengertian Zalim", time: "01:25 - 02:15", desc: "Pak Guru menjelaskan arti zalim (ظلم) secara bahasa yaitu meletakkan sesuatu bukan pada tempatnya, dan secara istilah disertai ilustrasi timbangan miring." },
+      { no: 4, title: "Dalil Larangan Zalim", time: "02:15 - 03:10", desc: "Pak Guru membacakan QS. Luqman ayat 13, Hadis Qudsi HR. Muslim tentang larangan berbuat zalim, dan HR. Muslim tentang kezaliman sebagai kegelapan di hari kiamat." },
+      { no: 5, title: "Macam-Macam Zalim", time: "03:10 - 04:00", desc: "Penjelasan tiga macam kezaliman: zalim kepada Allah Swt. (syirik), zalim kepada diri sendiri (maksiat), dan zalim kepada sesama manusia (mengejek, mengambil hak)." },
+      { no: 6, title: "Dampak Perilaku Zalim", time: "04:00 - 04:40", desc: "Visualisasi dampak bagi pelaku dan korban: mendapat dosa, menyakiti perasaan korban, merusak pertemanan, dan menimbulkan rasa tidak aman." },
+      { no: 7, title: "Cara Menghindari Zalim", time: "04:40 - 05:20", desc: "Pak Guru memaparkan 5 langkah: menjaga lisan, menghormati hak orang lain, meminta izin, meminta maaf dan memperbaiki kesalahan, serta membela korban." },
+      { no: 8, title: "Penyelesaian Cerita", time: "05:20 - 05:50", desc: "Raka menyadari kesalahannya, menghampiri Dika, dan meminta maaf dengan tulus. Dika memaafkan Raka dan mereka kembali berteman akrab." },
+      { no: 9, title: "Kesimpulan dan Penutup", time: "05:50 - 06:10", desc: "Narator merangkum pesan moral agar siswa selalu saling menghormati dan menutup video dengan salam." }
+    ];
+
+    // Daftar Isi Interaktif (Hal 5)
+    const tocItems = [
+      { section: "BAGIAN 1: PEMBUKAAN", items: [
+        { title: "Cover Modul", page: 1 },
+        { title: "Identitas Modul", page: 2 },
+        { title: "Kata Pengantar", page: 3 },
+        { title: "Petunjuk Penggunaan Modul", page: 4 },
+        { title: "Daftar Isi Interaktif", page: 5 },
+        { title: "Tujuan Pembelajaran", page: 6 },
+      ]},
+      { section: "BAGIAN 2: MATERI PEMBELAJARAN", items: [
+        { title: "Ayo Mengamati! (Kasus Raka & Dika)", page: 7 },
+        { title: "Pengertian Zalim (ظلم)", page: 8 },
+        { title: "Dalil Larangan Berbuat Zalim", page: 9 },
+        { title: "Macam-Macam Perilaku Zalim", page: 10 },
+        { title: "Dampak Perilaku Zalim", page: 11 },
+        { title: "Cara Menghindari Perilaku Zalim", page: 12 },
+      ]},
+      { section: "BAGIAN 3: MULTIMEDIA", items: [
+        { title: "Ayo Menonton Video Pembelajaran!", page: 13 },
+      ]},
+      { section: "BAGIAN 4: AKTIVITAS & EVALUASI", items: [
+        { title: "Ayo Berdiskusi!", page: 14 },
+        { title: "Rangkuman Materi", page: 15 },
+        { title: "Kuis Interaktif (Soal 1–3)", page: 16 },
+        { title: "Kuis Interaktif (Soal 4–5 & Skor)", page: 17 },
+        { title: "Refleksi Diri", page: 18 },
+        { title: "Pesan Moral", page: 19 },
+        { title: "Penutup", page: 20 },
+      ]}
+    ];
+
+    // =====================================================
+    // WEB AUDIO API: EFEK SUARA MEMBALIK HALAMAN
+    // =====================================================
+    let audioCtx = null;
+    function playFlipSound() {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        const bufferSize = audioCtx.sampleRate * 0.14;
+        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          const envelope = Math.sin((i / bufferSize) * Math.PI);
+          data[i] = (Math.random() * 2 - 1) * envelope * 0.18;
+        }
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(1400, audioCtx.currentTime);
+        filter.frequency.exponentialRampToValueAtTime(600, audioCtx.currentTime + 0.14);
+        filter.Q.value = 1.2;
+
+        noise.connect(filter);
+        filter.connect(audioCtx.destination);
+        noise.start();
+      } catch (e) {
+        // Abaikan jika browser membatasi audio otomatis
+      }
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('icon-sound-on').classList.toggle('hidden', !soundEnabled);
+      document.getElementById('icon-sound-off').classList.toggle('hidden', soundEnabled);
+      showToast(soundEnabled ? "Efek suara aktif" : "Efek suara dimatikan", soundEnabled ? "🔊" : "🔇");
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {
+          showToast("Mode layar penuh tidak didukung perangkat ini", "ℹ️");
+        });
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    function showToast(text, icon = "✅") {
+      const toast = document.getElementById('toast-msg');
+      document.getElementById('toast-text').textContent = text;
+      document.getElementById('toast-icon').textContent = icon;
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
+    }
+
+    // =====================================================
+    // KOMPONEN SVG KARTUN 2D KONSISTEN (RAKA, DIKA, PAK GURU)
+    // =====================================================
+    const svgCoverCharacters = `
+      <svg viewBox="0 0 360 175" class="w-full h-auto drop-shadow-sm">
+        <!-- Langit & Latar Sekolah -->
+        <rect x="0" y="0" width="360" height="175" rx="18" fill="#E0F2FE"/>
+        <circle cx="52" cy="40" r="20" fill="#FDE047"/>
+        <!-- Awan -->
+        <ellipse cx="290" cy="36" rx="28" ry="11" fill="#FFFFFF"/>
+        <ellipse cx="308" cy="32" rx="18" ry="10" fill="#FFFFFF"/>
+        <!-- Gedung MA sederhana -->
+        <rect x="110" y="55" width="140" height="80" rx="6" fill="#CCFBF1" stroke="#0F766E" stroke-width="2"/>
+        <polygon points="100,58 180,22 260,58" fill="#0D9488"/>
+        <rect x="163" y="95" width="34" height="40" rx="4" fill="#0F766E"/>
+        <rect x="125" y="72" width="24" height="22" rx="3" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.5"/>
+        <rect x="211" y="72" width="24" height="22" rx="3" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.5"/>
+        <text x="180" y="50" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="10" fill="#FFFFFF" font-weight="bold">MADRASAH ALIYAH</text>
+        <!-- Rumput -->
+        <rect x="0" y="132" width="360" height="43" fill="#34D399"/>
+        <!-- Karakter Raka (Seragam/Koko Biru) -->
+        <g transform="translate(88, 66)">
+          <!-- Kaki -->
+          <rect x="12" y="74" width="10" height="22" rx="4" fill="#1E3A8A"/>
+          <rect x="28" y="74" width="10" height="22" rx="4" fill="#1E3A8A"/>
+          <!-- Badan Biru -->
+          <rect x="6" y="42" width="38" height="36" rx="10" fill="#2563EB"/>
+          <line x1="25" y1="42" x2="25" y2="70" stroke="#DBEAFE" stroke-width="2"/>
+          <!-- Tangan -->
+          <rect x="-4" y="46" width="11" height="24" rx="5" fill="#FDBA74" transform="rotate(14 0 50)"/>
+          <rect x="42" y="46" width="11" height="24" rx="5" fill="#FDBA74" transform="rotate(-14 48 50)"/>
+          <!-- Kepala -->
+          <circle cx="25" cy="24" r="19" fill="#FED7AA"/>
+          <!-- Rambut -->
+          <path d="M6,22 C6,2 44,2 44,22 C40,12 12,12 6,22 Z" fill="#1E293B"/>
+          <!-- Mata & Senyum -->
+          <circle cx="19" cy="24" r="2.2" fill="#0F172A"/>
+          <circle cx="31" cy="24" r="2.2" fill="#0F172A"/>
+          <path d="M19 31 Q25 36 31 31" stroke="#9A3412" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <!-- Label -->
+          <rect x="5" y="96" width="40" height="14" rx="7" fill="#1E40AF"/>
+          <text x="25" y="106" text-anchor="middle" font-size="8.5" fill="#FFFFFF" font-weight="bold">Raka</text>
+        </g>
+        <!-- Karakter Dika (Kacamata, Seragam/Koko Hijau) -->
+        <g transform="translate(222, 66)">
+          <rect x="12" y="74" width="10" height="22" rx="4" fill="#064E3B"/>
+          <rect x="28" y="74" width="10" height="22" rx="4" fill="#064E3B"/>
+          <!-- Badan Hijau -->
+          <rect x="6" y="42" width="38" height="36" rx="10" fill="#10B981"/>
+          <line x1="25" y1="42" x2="25" y2="70" stroke="#D1FAE5" stroke-width="2"/>
+          <!-- Tangan memegang buku -->
+          <rect x="4" y="48" width="14" height="20" rx="5" fill="#FDBA74"/>
+          <rect x="34" y="48" width="14" height="20" rx="5" fill="#FDBA74"/>
+          <rect x="14" y="50" width="22" height="16" rx="2" fill="#F59E0B" stroke="#92400E" stroke-width="1.5"/>
+          <!-- Kepala -->
+          <circle cx="25" cy="24" r="19" fill="#FED7AA"/>
+          <!-- Rambut -->
+          <path d="M6,20 C8,2 42,2 44,20 C36,10 14,10 6,20 Z" fill="#334155"/>
+          <!-- Kacamata -->
+          <circle cx="18" cy="24" r="5" fill="none" stroke="#0F172A" stroke-width="1.8"/>
+          <circle cx="32" cy="24" r="5" fill="none" stroke="#0F172A" stroke-width="1.8"/>
+          <line x1="23" y1="24" x2="27" y2="24" stroke="#0F172A" stroke-width="1.8"/>
+          <circle cx="18" cy="24" r="1.8" fill="#0F172A"/>
+          <circle cx="32" cy="24" r="1.8" fill="#0F172A"/>
+          <path d="M20 33 Q25 37 30 33" stroke="#9A3412" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <!-- Label -->
+          <rect x="5" y="96" width="40" height="14" rx="7" fill="#047857"/>
+          <text x="25" y="106" text-anchor="middle" font-size="8.5" fill="#FFFFFF" font-weight="bold">Dika</text>
+        </g>
+      </svg>
+    `;
+
+    const svgMengamatiScene = `
+      <svg viewBox="0 0 360 155" class="w-full h-auto rounded-2xl border border-teal-200 bg-sky-50">
+        <!-- Latar Koridor Sekolah -->
+        <rect x="0" y="0" width="360" height="120" fill="#E0F2FE"/>
+        <rect x="0" y="120" width="360" height="35" fill="#E2E8F0"/>
+        <rect x="20" y="18" width="90" height="55" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="2"/>
+        <rect x="250" y="18" width="90" height="55" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="2"/>
+        <!-- Raka mengejek -->
+        <g transform="translate(72, 48)">
+          <rect x="10" y="42" width="36" height="36" rx="10" fill="#2563EB"/>
+          <circle cx="28" cy="24" r="18" fill="#FED7AA"/>
+          <path d="M10,22 C10,4 46,4 46,22 C40,12 16,12 10,22 Z" fill="#1E293B"/>
+          <!-- Alis agak mengejek -->
+          <line x1="18" y1="19" x2="25" y2="21" stroke="#0F172A" stroke-width="2"/>
+          <line x1="38" y1="19" x2="31" y2="21" stroke="#0F172A" stroke-width="2"/>
+          <circle cx="22" cy="24" r="2" fill="#0F172A"/>
+          <circle cx="34" cy="24" r="2" fill="#0F172A"/>
+          <path d="M22 32 Q28 36 35 30" stroke="#9A3412" stroke-width="2" fill="none"/>
+          <!-- Balon dialog -->
+          <rect x="-56" y="-36" width="128" height="30" rx="12" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.8"/>
+          <text x="8" y="-17" text-anchor="middle" font-size="9" font-weight="bold" fill="#1E3A8A">"Hahaha, nilaimu kecil!"</text>
+        </g>
+        <!-- Dika sedih -->
+        <g transform="translate(222, 50)">
+          <rect x="10" y="42" width="36" height="34" rx="10" fill="#10B981"/>
+          <circle cx="28" cy="24" r="18" fill="#FED7AA"/>
+          <path d="M10,20 C12,4 44,4 46,20 C38,10 18,10 10,20 Z" fill="#334155"/>
+          <circle cx="21" cy="24" r="4.5" fill="none" stroke="#0F172A" stroke-width="1.5"/>
+          <circle cx="35" cy="24" r="4.5" fill="none" stroke="#0F172A" stroke-width="1.5"/>
+          <circle cx="21" cy="25" r="1.5" fill="#0F172A"/>
+          <circle cx="35" cy="25" r="1.5" fill="#0F172A"/>
+          <!-- Mulut sedih -->
+          <path d="M22 35 Q28 30 34 35" stroke="#9A3412" stroke-width="2" fill="none"/>
+          <!-- Kertas ulangan -->
+          <rect x="-4" y="46" width="22" height="26" rx="2" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+          <text x="7" y="61" text-anchor="middle" font-size="8" font-weight="bold" fill="#EF4444">55</text>
+          <!-- Balon dialog Dika -->
+          <rect x="-10" y="-36" width="110" height="28" rx="12" fill="#FFFFFF" stroke="#10B981" stroke-width="1.8"/>
+          <text x="45" y="-18" text-anchor="middle" font-size="9" font-weight="bold" fill="#065F46">"Aku sedih diejek..."</text>
+        </g>
+      </svg>
+    `;
+
+    const svgTimbanganMiring = `
+      <svg viewBox="0 0 260 110" class="w-56 mx-auto h-auto">
+        <!-- Alas -->
+        <rect x="85" y="96" width="90" height="10" rx="5" fill="#0F766E"/>
+        <rect x="125" y="25" width="10" height="72" rx="3" fill="#0D9488"/>
+        <circle cx="130" cy="24" r="7" fill="#F59E0B"/>
+        <!-- Lengan Timbangan Miring -->
+        <g transform="rotate(14 130 28)">
+          <rect x="35" y="25" width="190" height="6" rx="3" fill="#1E293B"/>
+          <!-- Piring Kiri (Lebih berat) -->
+          <line x1="50" y1="31" x2="35" y2="62" stroke="#64748B" stroke-width="2"/>
+          <line x1="50" y1="31" x2="65" y2="62" stroke="#64748B" stroke-width="2"/>
+          <path d="M25,62 Q50,76 75,62 Z" fill="#F59E0B"/>
+          <!-- Piring Kanan (Lebih ringan) -->
+          <line x1="210" y1="31" x2="195" y2="62" stroke="#64748B" stroke-width="2"/>
+          <line x1="210" y1="31" x2="225" y2="62" stroke="#64748B" stroke-width="2"/>
+          <path d="M185,62 Q210,76 235,62 Z" fill="#F59E0B"/>
+        </g>
+      </svg>
+    `;
+
+    const svgPenutupCharacters = `
+      <svg viewBox="0 0 360 155" class="w-full h-auto rounded-2xl bg-gradient-to-b from-teal-50 to-emerald-100 border border-teal-200">
+        <!-- Raka -->
+        <g transform="translate(55, 42)">
+          <rect x="10" y="42" width="34" height="36" rx="10" fill="#2563EB"/>
+          <circle cx="27" cy="24" r="17" fill="#FED7AA"/>
+          <path d="M10,22 C10,4 44,4 44,22 C38,12 16,12 10,22 Z" fill="#1E293B"/>
+          <circle cx="21" cy="24" r="2" fill="#0F172A"/>
+          <circle cx="33" cy="24" r="2" fill="#0F172A"/>
+          <path d="M21 31 Q27 36 33 31" stroke="#9A3412" stroke-width="2" fill="none"/>
+          <text x="27" y="92" text-anchor="middle" font-size="9" font-weight="bold" fill="#1E40AF">Raka</text>
+        </g>
+        <!-- Pak Guru (Tengah, Peci Hitam & Batik/Koko Teal) -->
+        <g transform="translate(150, 26)">
+          <rect x="8" y="46" width="44" height="48" rx="12" fill="#0F766E"/>
+          <rect x="24" y="46" width="12" height="48" fill="#14B8A6"/>
+          <circle cx="30" cy="26" r="19" fill="#FED7AA"/>
+          <!-- Peci Hitam -->
+          <rect x="13" y="4" width="34" height="14" rx="4" fill="#0F172A"/>
+          <circle cx="23" cy="26" r="2.2" fill="#0F172A"/>
+          <circle cx="37" cy="26" r="2.2" fill="#0F172A"/>
+          <path d="M23 34 Q30 39 37 34" stroke="#9A3412" stroke-width="2" fill="none"/>
+          <text x="30" y="108" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#115E59">Pak Guru</text>
+        </g>
+        <!-- Dika -->
+        <g transform="translate(252, 42)">
+          <rect x="10" y="42" width="34" height="36" rx="10" fill="#10B981"/>
+          <circle cx="27" cy="24" r="17" fill="#FED7AA"/>
+          <path d="M10,20 C12,4 42,4 44,20 C36,10 18,10 10,20 Z" fill="#334155"/>
+          <circle cx="20" cy="24" r="4.5" fill="none" stroke="#0F172A" stroke-width="1.5"/>
+          <circle cx="34" cy="24" r="4.5" fill="none" stroke="#0F172A" stroke-width="1.5"/>
+          <circle cx="20" cy="24" r="1.6" fill="#0F172A"/>
+          <circle cx="34" cy="24" r="1.6" fill="#0F172A"/>
+          <path d="M21 32 Q27 37 33 32" stroke="#9A3412" stroke-width="2" fill="none"/>
+          <text x="27" y="92" text-anchor="middle" font-size="9" font-weight="bold" fill="#047857">Dika</text>
+        </g>
+      </svg>
+    `;
+
+    // =====================================================
+    // TEMPLATE 20 HALAMAN LENGKAP
+    // =====================================================
+    function renderPageContent(page) {
+      const footerBadge = (num) => `
+        <div class="pt-3 mt-4 border-t border-teal-100 flex items-center justify-between text-[11px] text-slate-400">
+          <span class="font-medium text-teal-700/70">Modul PAI Kelas X • Menghindari Perilaku Zalim</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-800 font-bold border border-teal-200">${num}</span>
+        </div>
+      `;
+
+      switch (page) {
+        // HALAMAN 1: COVER
+        case 1:
+          return `
+            <div class="flex-1 flex flex-col justify-between text-center bg-gradient-to-b from-teal-700 via-teal-600 to-emerald-600 -m-5 sm:-m-7 p-6 sm:p-8 text-white rounded-xl relative overflow-hidden">
+              <div class="absolute -top-12 -right-12 w-40 h-40 rounded-full bg-amber-300/20"></div>
+              <div class="absolute -bottom-16 -left-16 w-48 h-48 rounded-full bg-white/10"></div>
+
+              <div class="relative z-10">
+                <span class="inline-block px-3.5 py-1 rounded-full bg-amber-400 text-teal-950 font-bold text-[11px] tracking-wider uppercase shadow">
+                  E-Book Modul Digital Interaktif
+                </span>
+                <p class="mt-2 text-teal-100 text-xs sm:text-sm font-medium">Pendidikan Agama Islam & Budi Pekerti (Akhlak) • Kelas X SMA/MA</p>
+              </div>
+
+              <div class="relative z-10 my-3">
+                <h2 class="font-display font-bold text-3xl sm:text-4xl leading-tight tracking-tight drop-shadow">
+                  MENGHINDARI<br><span class="text-amber-300">PERILAKU ZALIM</span>
+                </h2>
+                <div class="mt-4 bg-white/95 p-2 rounded-2xl shadow-lg max-w-sm mx-auto">
+                  ${svgCoverCharacters}
+                </div>
+              </div>
+
+              <div class="relative z-10 pt-2">
+                <div class="inline-flex flex-col items-center bg-white/15 backdrop-blur-sm border border-white/25 rounded-2xl px-6 py-2.5">
+                  <span class="text-[11px] text-teal-100 uppercase tracking-widest">Penyusun</span>
+                  <span class="font-display font-bold text-lg text-amber-300">Apriyanti</span>
+                </div>
+                <div class="mt-3">
+                  <button onclick="nextPage()" class="px-5 py-2 rounded-full bg-amber-400 hover:bg-amber-300 text-teal-950 font-bold text-xs shadow-md transition active:scale-95">
+                    Buka Buku →
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+
+        // HALAMAN 2: IDENTITAS MODUL
+        case 2:
+          return `
+            <div>
+              <div class="flex items-center gap-2 mb-4">
+                <span class="px-3 py-1 rounded-full bg-teal-100 text-teal-800 text-[11px] font-bold uppercase">Bagian 1 • Pembukaan</span>
+              </div>
+              <h2 class="font-display font-bold text-2xl text-teal-800 mb-4">Identitas Modul</h2>
+
+              <div class="bg-white rounded-2xl border border-teal-200 shadow-sm overflow-hidden">
+                <div class="bg-gradient-to-r from-teal-600 to-emerald-500 px-5 py-3 text-white font-display font-bold text-base">
+                  Informasi Umum Modul Digital
+                </div>
+                <div class="divide-y divide-teal-50 text-sm">
+                  <div class="px-5 py-3 flex flex-col sm:flex-row sm:justify-between gap-1">
+                    <span class="text-slate-500 font-medium">Judul Modul</span>
+                    <span class="font-bold text-teal-900">Menghindari Perilaku Zalim</span>
+                  </div>
+                  <div class="px-5 py-3 flex flex-col sm:flex-row sm:justify-between gap-1">
+                    <span class="text-slate-500 font-medium">Mata Pelajaran</span>
+                    <span class="font-semibold text-slate-800">Pendidikan Agama Islam (Akhlak)</span>
+                  </div>
+                  <div class="px-5 py-3 flex flex-col sm:flex-row sm:justify-between gap-1">
+                    <span class="text-slate-500 font-medium">Sasaran Peserta Didik</span>
+                    <span class="font-semibold text-slate-800">Siswa SMA/MA Kelas X</span>
+                  </div>
+                  <div class="px-5 py-3 flex flex-col sm:flex-row sm:justify-between gap-1">
+                    <span class="text-slate-500 font-medium">Penyusun</span>
+                    <span class="font-bold text-teal-700">Apriyanti</span>
+                  </div>
+                  <div class="px-5 py-3 flex flex-col sm:flex-row sm:justify-between gap-1">
+                    <span class="text-slate-500 font-medium">Jenis Media</span>
+                    <span class="font-semibold text-slate-800">E-Book Modul Digital Interaktif (Flipbook)</span>
+                  </div>
+                  <div class="px-5 py-3 flex flex-col sm:flex-row sm:justify-between gap-1">
+                    <span class="text-slate-500 font-medium">Jumlah Halaman</span>
+                    <span class="font-semibold text-slate-800">20 Halaman Interaktif</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="mt-5 p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs sm:text-sm text-amber-900 leading-relaxed">
+                <strong>💡 Catatan:</strong> Modul ini dirancang dengan konsep buku digital yang ramah siswa, dilengkapi ilustrasi kartun 2D, pemutar video pembelajaran MP4, serta kuis evaluasi otomatis.
+              </div>
+            </div>
+            ${footerBadge(2)}
+          `;
+
+        // HALAMAN 3: KATA PENGANTAR
+        case 3:
+          return `
+            <div>
+              <div class="flex items-center gap-2 mb-3">
+                <span class="px-3 py-1 rounded-full bg-teal-100 text-teal-800 text-[11px] font-bold uppercase">Bagian 1 • Pembukaan</span>
+              </div>
+              <h2 class="font-display font-bold text-2xl text-teal-800 mb-3">Kata Pengantar</h2>
+
+              <div class="bg-white rounded-2xl border border-teal-100 p-5 shadow-sm text-sm leading-relaxed text-slate-700 space-y-3">
+                <p class="font-bold text-teal-800">Assalamu’alaikum Warahmatullahi Wabarakatuh,</p>
+                <p>Puji syukur kita panjatkan ke hadirat Allah Swt. atas segala rahmat dan karunia-Nya sehingga e-book modul digital interaktif <strong>"Menghindari Perilaku Zalim"</strong> ini dapat tersusun dengan baik untuk mendukung pembelajaran Pendidikan Agama Islam (Akhlak) di kelas X SMA/MA.</p>
+                <p>Dalam kehidupan sehari-hari—baik di sekolah, rumah, maupun media sosial—kita sering menjumpai sikap yang menyakiti perasaan atau mengambil hak orang lain, seperti mengejek teman, menggunjing, atau merusak barang milik orang lain. Tanpa disadari, hal tersebut termasuk perilaku <strong>zalim</strong> yang sangat dilarang oleh Islam.</p>
+                <p>Melalui modul ini, kalian akan diajak belajar bersama <strong>Raka</strong>, <strong>Dika</strong>, dan <strong>Pak Guru</strong> dengan cara yang seru, mudah dipahami, dan penuh makna.</p>
+                <p class="font-bold text-teal-800 pt-2">Wassalamu’alaikum Warahmatullahi Wabarakatuh.</p>
+                <div class="text-right pt-2">
+                  <p class="text-xs text-slate-500">Penyusun,</p>
+                  <p class="font-display font-bold text-teal-700 text-base">Apriyanti</p>
+                </div>
+              </div>
+            </div>
+            ${footerBadge(3)}
+          `;
+
+        // HALAMAN 4: PETUNJUK PENGGUNAAN MODUL
+        case 4:
+          return `
+            <div>
+              <div class="flex items-center gap-2 mb-3">
+                <span class="px-3 py-1 rounded-full bg-teal-100 text-teal-800 text-[11px] font-bold uppercase">Bagian 1 • Pembukaan</span>
+              </div>
+              <h2 class="font-display font-bold text-2xl text-teal-800 mb-4">Petunjuk Penggunaan Modul</h2>
+
+              <div class="grid grid-cols-1 gap-3">
+                <div class="flex items-start gap-3 p-3.5 rounded-2xl bg-sky-50 border border-sky-200">
+                  <div class="w-10 h-10 shrink-0 rounded-xl bg-sky-500 text-white flex items-center justify-center text-lg">📖</div>
+                  <div>
+                    <h3 class="font-bold text-sky-900 text-sm">1. Membaca & Membalik Halaman</h3>
+                    <p class="text-xs text-slate-600 mt-0.5">Klik tombol <strong>Sebelumnya / Berikutnya</strong> di bawah layar, gunakan tombol panah keyboard, atau geser layar HP untuk membalik halaman buku.</p>
+                  </div>
+                </div>
+
+                <div class="flex items-start gap-3 p-3.5 rounded-2xl bg-teal-50 border border-teal-200">
+                  <div class="w-10 h-10 shrink-0 rounded-xl bg-teal-500 text-white flex items-center justify-center text-lg">🧭</div>
+                  <div>
+                    <h3 class="font-bold text-teal-900 text-sm">2. Navigasi & Daftar Isi</h3>
+                    <p class="text-xs text-slate-600 mt-0.5">Gunakan tombol <strong>Daftar Isi</strong> di bagian atas untuk langsung melompat ke bab yang diinginkan, atau ketik nomor halaman secara langsung.</p>
+                  </div>
+                </div>
+
+                <div class="flex items-start gap-3 p-3.5 rounded-2xl bg-amber-50 border border-amber-200">
+                  <div class="w-10 h-10 shrink-0 rounded-xl bg-amber-500 text-white flex items-center justify-center text-lg">🎬</div>
+                  <div>
+                    <h3 class="font-bold text-amber-900 text-sm">3. Memutar Video Pembelajaran</h3>
+                    <p class="text-xs text-slate-600 mt-0.5">Buka <strong>Halaman 13</strong> untuk memutar video animasi MP4. Anda dapat memilih file video lokal dan melihat ringkasan 9 adegan dialog.</p>
+                  </div>
+                </div>
+
+                <div class="flex items-start gap-3 p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200">
+                  <div class="w-10 h-10 shrink-0 rounded-xl bg-emerald-500 text-white flex items-center justify-center text-lg">✅</div>
+                  <div>
+                    <h3 class="font-bold text-emerald-900 text-sm">4. Mengerjakan Kuis Interaktif</h3>
+                    <p class="text-xs text-slate-600 mt-0.5">Kerjakan soal 1–5 pada <strong>Halaman 16–17</strong>, lalu tekan <strong>Periksa Jawaban</strong> untuk melihat skor akhir dan pembahasannya.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+            ${footerBadge(4)}
+          `;
+
+        // HALAMAN 5: DAFTAR ISI INTERAKTIF
+        case 5:
+          return `
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="px-3 py-1 rounded-full bg-teal-100 text-teal-800 text-[11px] font-bold uppercase">Navigasi Cepat</span>
+                <span class="text-[11px] text-slate-500">Klik item untuk membuka</span>
+              </div>
+              <h2 class="font-display font-bold text-2xl text-teal-800 mb-3">Daftar Isi</h2>
+
+              <div class="space-y-3 text-xs">
+                ${tocItems.map(group => `
+                  <div class="bg-white rounded-xl border border-teal-100 overflow-hidden shadow-sm">
+                    <div class="bg-teal-50 px-3 py-1.5 font-bold text-teal-900 text-[11px] tracking-wide border-b border-teal-100">
+                      ${group.section}
+                    </div>
+                    <div class="divide-y divide-slate-100">
+                      ${group.items.map(item => `
+                        <button onclick="goToPage(${item.page})"
+                          class="w-full px-3 py-2 flex items-center justify-between hover:bg-amber-50 transition text-left group">
+                          <span class="text-slate-700 group-hover:text-teal-800 font-medium">${item.title}</span>
+                          <span class="px-2 py-0.5 rounded-md bg-teal-100 text-teal-800 font-bold text-[11px] group-hover:bg-teal-600 group-hover:text-white transition">Hal. ${item.page}</span>
+                        </button>
+                      `).join('')}
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+            ${footerBadge(5)}
+          `;
+
+        // HALAMAN 6: TUJUAN PEMBELAJARAN
+        case 6:
+          const tujuan = [
+            "Menjelaskan pengertian zalim dengan bahasa sendiri.",
+            "Menyebutkan dalil Al-Qur'an dan hadis tentang larangan berbuat zalim.",
+            "Mengidentifikasi tiga macam kezaliman.",
+            "Menjelaskan dampak perilaku zalim.",
+            "Menyebutkan dan menerapkan cara menghindari perilaku zalim."
+          ];
+          return `
+            <div>
+              <div class="flex items-center gap-2 mb-3">
+                <span class="px-3 py-1 rounded-full bg-teal-100 text-teal-800 text-[11px] font-bold uppercase">Bagian 1 • Pembukaan</span>
+              </div>
+              <h2 class="font-display font-bold text-2xl text-teal-800 mb-2">Tujuan Pembelajaran</h2>
+              <p class="text-xs sm:text-sm text-slate-600 mb-4">Setelah mempelajari modul ini, peserta didik diharapkan mampu:</p>
+
+              <div class="space-y-3">
+                ${tujuan.map((t, i) => `
+                  <div class="flex items-center gap-3 p-3.5 rounded-2xl bg-white border border-teal-200 shadow-sm hover:border-teal-400 transition">
+                    <div class="w-9 h-9 shrink-0 rounded-full bg-gradient-to-br from-teal-500 to-emerald-600 text-white font-display font-bold flex items-center justify-center shadow">
+                      ${i + 1}
+                    </div>
+                    <p class="text-xs sm:text-sm font-semibold text-slate-700 leading-snug">${t}</p>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+            ${footerBadge(6)}
+          `;
+
+        // HALAMAN 7: AYO MENGAMATI!
+        case 7:
+          return `
+            <div>
+              <div class="flex items-center gap-2 mb-2">
+                <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold uppercase">Bagian 2 • Materi Pembelajaran</span>
+              </div>
+              <h2 class="font-display font-bold text-2xl text-teal-800 mb-2">Ayo Mengamati!</h2>
+              <p class="text-xs text-slate-600 mb-3">Perhatikan kejadian yang dialami oleh Raka dan Dika di lingkungan sekolah berikut ini.</p>
+
+              ${svgMengamatiScene}
+
+              <div class="mt-4 p-4 rounded-2xl bg-amber-50 border-2 border-amber-300 shadow-sm">
+                <h3 class="font-display font-bold text-amber-900 text-sm mb-1">❓ Pertanyaan Pemantik:</h3>
+                <p class="text-xs sm:text-sm font-semibold text-slate-800 mb-2">Apakah mengejek teman karena nilainya rendah termasuk perilaku zalim? Mengapa?</p>
+                <textarea id="input-observasi" rows="3"
+                  placeholder="Tuliskan pendapat singkatmu di sini..."
+                  class="w-full rounded-xl border border-amber-200 bg-white p-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-400">${observasiNote}</textarea>
+                <button onclick="saveObservasi()" class="mt-2 px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs transition active:scale-95">
+                  Simpan Catatan
+                </button>
+              </div>
+            </div>
+            ${footerBadge(7)}
+          `;
+
+        // HALAMAN 8: PENGERTIAN ZALIM
+        case 8:
+          return `
+            <div>
+              <div class="flex items-center gap-2 mb-2">
+                <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold uppercase">Bagian 2 • Materi Pembelajaran</span>
+              </div>
+              <h2 class="font-display font-bold text-2xl text-teal-800 mb-3">Pengertian Zalim</h2>
+
+              <div class="bg-gradient-to-r from-teal-600 to-emerald-600 text-white rounded-2xl p-4 text-center shadow mb-3">
+                <div class="arabic-text text-5xl font-bold leading-none py-1">ظُلْمٌ</div>
+                <p class="text-xs text-teal-100 mt-1">(Zulm)</p>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-3">
+                <div class="bg-white p-3.5 rounded-xl border border-teal-200 shadow-sm">
+                  <h3 class="font-bold text-teal-800 text-xs uppercase mb-1">Secara Bahasa</h3>
+                  <p class="text-xs text-slate-700 leading-relaxed">Berasal dari kata <em>zalama–yazlimu–zulman</em> yang berarti <strong>meletakkan sesuatu bukan pada tempatnya</strong>, kegelapan, atau aniaya.</p>
+                </div>
+                <div class="bg-white p-3.5 rounded-xl border border-sky-200 shadow-sm">
+                  <h3 class="font-bold text-sky-800 text-xs uppercase mb-1">Secara Istilah</h3>
+                  <p class="text-xs text-slate-700 leading-relaxed">Perbuatan melampaui batas yang merugikan atau melanggar hak Allah Swt., diri sendiri, maupun sesama manusia.</p>
+                </div>
+              </div>
+
+              <div class="bg-amber-50 rounded-2xl p-3 border border-amber-200 text-center">
+                ${svgTimbanganMiring}
+                <p class="text-[11px] text-amber-900 font-semibold mt-1">Ilustrasi: Timbangan yang miring melambangkan ketidakadilan (tidak seimbang).</p>
+              </div>
+
+              <div class="mt-3 p-3 rounded-xl bg-white border border-slate-200 text-xs">
+                <span class="font-bold text-rose-600">Contoh sehari-hari:</span> Mengejek teman, mengambil barang tanpa izin, menyebarkan berita bohong, dan menyontek saat ujian.
+              </div>
+            </div>
+            ${footerBadge(8)}
+          `;
+
+        // HALAMAN 9: DALIL LARANGAN BERBUAT ZALIM
+        case 9:
+          return `
+            <div>
+              <div class="flex items-center gap-2 mb-2">
+                <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold uppercase">Bagian 2 • Materi Pembelajaran</span>
+              </div>
+              <h2 class="font-display font-bold text-2xl text-teal-800 mb-3">Dalil Larangan Berbuat Zalim</h2>
+
+              <div class="space-y-3">
+                <!-- QS Luqman 13 -->
+                <div class="bg-white rounded-2xl p-3.5 border border-teal-200 shadow-sm">
+                  <span class="inline-block px-2.5 py-0.5 rounded-md bg-teal-100 text-teal-800 font-bold text-[10px] mb-1.5">1. QS. Luqman Ayat 13</span>
+                  <p class="arabic-text text-xl text-teal-950 font-bold text-right">إِنَّ الشِّرْكَ لَظُلْمٌ عَظِيمٌ</p>
+                  <p class="text-xs text-slate-700 mt-1 italic">“Sesungguhnya mempersekutukan (Allah) adalah benar-benar kezaliman yang besar.”</p>
+                </div>
+
+                <!-- Hadis Qudsi HR Muslim -->
+                <div class="bg-white rounded-2xl p-3.5 border border-emerald-200 shadow-sm">
+                  <span class="inline-block px-2.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 font-bold text-[10px] mb-1.5">2. Hadis Qudsi Riwayat Muslim</span>
+                  <p class="arabic-text text-lg text-emerald-950 font-bold text-right">يَا عِبَادِي إِنِّي حَرَّمْتُ الظُّلْمَ عَلَى نَفْسِي وَجَعَلْتُهُ بَيْنَكُمْ مُحَرَّمًا فَلَا تَظَالَمُوا</p>
+                  <p class="text-xs text-slate-700 mt-1 italic">“Wahai hamba-Ku, sesungguhnya Aku telah mengharamkan kezaliman atas diri-Ku dan Aku menjadikannya haram di antara kalian, maka janganlah kalian saling menzalimi.”</p>
+                </div>
+
+                <!-- HR Muslim Kegelapan Hari Kiamat -->
+                <div class="bg-white rounded-2xl p-3.5 border border-amber-200 shadow-sm">
+                  <span class="inline-block px-2.5 py-0.5 rounded-md bg-amber-100 text-amber-800 font-bold text-[10px] mb-1.5">3. Hadis Riwayat Muslim</span>
+                  <p class="arabic-text text-lg text-amber-950 font-bold text-right">اِتَّقُوا الظُّلْمَ فَإِنَّ الظُّلْمَ ظُلُمَاتٌ يَوْمَ الْقِيَامَةِ</p>
+                  <p class="text-xs text-slate-700 mt-1 italic">“Takutlah kalian kepada kezaliman, karena sesungguhnya kezaliman itu adalah kegelapan pada hari kiamat.”</p>
+                </div>
+              </div>
+            </div>
+            ${footerBadge(9)}
+          `;
+
+        // HALAMAN 10: MACAM-MACAM ZALIM
+        case 10:
+          return `
+            <div>
+              <div class="flex items-center gap-2 mb-2">
+                <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold uppercase">Bagian 2 • Materi Pembelajaran</span>
+              </div>
+              <h2 class="font-display font-bold text-2xl text-teal-800 mb-3">Macam-Macam Perilaku Zalim</h2>
+
+              <div class="space-y-3">
+                <div class="p-4 rounded-2xl bg-gradient-to-r from-teal-50 to-white border-l-4 border-teal-600 shadow-sm">
+                  <div class="flex items-center gap-2 mb-1">
+                    <span class="text-xl">🕌</span>
+                    <h3 class="font-display font-bold text-teal-900 text-sm">1. Zalim kepada Allah Swt.</h3>
+                  </div>
+                  <p class="text-xs text-slate-700 leading-relaxed">Perbuatan menduakan Allah atau melanggar perintah-Nya secara nyata.</p>
+                  <p class="text-[11px] text-teal-700 font-semibold mt-1">Contoh: Syirik (mempersekutukan Allah) dan mengingkari nikmat Allah Swt.</p>
+                </div>
+
+                <div class="p-4 rounded-2xl bg-gradient-to-r from-amber-50 to-white border-l-4 border-amber-500 shadow-sm">
+                  <div class="flex items-center gap-2 mb-1">
+                    <span class="text-xl">🧍</span>
+                    <h3 class="font-display font-bold text-amber-900 text-sm">2. Zalim kepada Diri Sendiri</h3>
+                  </div>
+                  <p class="text-xs text-slate-700 leading-relaxed">Perbuatan yang merugikan kesehatan, keselamatan, atau masa depan diri sendiri.</p>
+                  <p class="text-[11px] text-amber-700 font-semibold mt-1">Contoh: Melakukan maksiat, melalaikan ibadah, dan menyia-nyiakan waktu belajar.</p>
+                </div>
+
+                <div class="p-4 rounded-2xl bg-gradient-to-r from-sky-50 to-white border-l-4 border-sky-600 shadow-sm">
+                  <div class="flex items-center gap-2 mb-1">
+                    <span class="text-xl">🤝</span>
+                    <h3 class="font-display font-bold text-sky-900 text-sm">3. Zalim kepada Sesama Manusia</h3>
+                  </div>
+                  <p class="text-xs text-slate-700 leading-relaxed">Perbuatan menyakiti fisik, perasaan, atau merampas hak orang lain.</p>
+                  <p class="text-[11px] text-sky-700 font-semibold mt-1">Contoh: Mengejek, menggunjing (ghibah), mengambil hak orang lain, dan merusak barang milik orang lain.</p>
+                </div>
+              </div>
+            </div>
+            ${footerBadge(10)}
+          `;
+
+        // HALAMAN 11: DAMPAK PERILAKU ZALIM
+        case 11:
+          return `
+            <div>
+              <div class="flex items-center gap-2 mb-2">
+                <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold uppercase">Bagian 2 • Materi Pembelajaran</span>
+              </div>
+              <h2 class="font-display font-bold text-2xl text-teal-800 mb-3">Dampak Perilaku Zalim</h2>
+              <p class="text-xs text-slate-600 mb-3">Perilaku zalim membawa akibat buruk baik bagi <strong>pelaku</strong> maupun <strong>korban</strong>:</p>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+                <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200">
+                  <div class="text-2xl mb-1">⚖️</div>
+                  <h3 class="font-bold text-rose-900 text-xs mb-1">Dosa & Balasan Allah</h3>
+                  <p class="text-[11px] text-slate-700">Pelaku mendapat dosa besar dan ancaman kegelapan pada hari kiamat.</p>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-orange-50 border border-orange-200">
+                  <div class="text-2xl mb-1">😢</div>
+                  <h3 class="font-bold text-orange-900 text-xs mb-1">Menyakiti Perasaan Korban</h3>
+                  <p class="text-[11px] text-slate-700">Korban merasa sedih, tertekan, dan kehilangan rasa percaya diri.</p>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-purple-50 border border-purple-200">
+                  <div class="text-2xl mb-1">💔</div>
+                  <h3 class="font-bold text-purple-900 text-xs mb-1">Merusak Pertemanan</h3>
+                  <p class="text-[11px] text-slate-700">Menimbulkan permusuhan, saling curiga, dan hilangnya keakraban.</p>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-slate-100 border border-slate-300">
+                  <div class="text-2xl mb-1">😨</div>
+                  <h3 class="font-bold text-slate-900 text-xs mb-1">Rasa Tidak Aman</h3>
+                  <p class="text-[11px] text-slate-700">Lingkungan sekolah menjadi tidak nyaman dan penuh kekhawatiran.</p>
+                </div>
+              </div>
+
+              <div class="p-3.5 rounded-2xl bg-teal-50 border border-teal-200 text-xs text-teal-900">
+                <strong>Ingat!</strong> Doa orang yang terzalimi tidak memiliki penghalang di sisi Allah Swt. Maka jangan pernah meremehkan perbuatan zalim sekecil apa pun.
+              </div>
+            </div>
+            ${footerBadge(11)}
+          `;
+
+        // HALAMAN 12: CARA MENGHINDARI PERILAKU ZALIM
+        case 12:
+          const cara = [
+            { icon: "🗣️", title: "1. Menjaga Lisan", desc: "Berkata yang baik, jujur, dan tidak mengejek atau menggunjing teman." },
+            { icon: "🤝", title: "2. Menghormati Hak Orang Lain", desc: "Menghargai pendapat, barang milik, dan martabat setiap orang." },
+            { icon: "🙋", title: "3. Meminta Izin", desc: "Selalu meminta izin sebelum meminjam atau menggunakan barang orang lain." },
+            { icon: "🙏", title: "4. Meminta Maaf & Memperbaiki", desc: "Segera mengakui kesalahan, meminta maaf tulus, dan memperbaiki keadaan." },
+            { icon: "🛡️", title: "5. Membela Korban Ketidakadilan", desc: "Berani membantu teman yang sedang diperlakukan tidak adil atau melapor kepada guru." }
+          ];
+          return `
+            <div>
+              <div class="flex items-center gap-2 mb-2">
+                <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold uppercase">Bagian 2 • Materi Pembelajaran</span>
+              </div>
+              <h2 class="font-display font-bold text-2xl text-teal-800 mb-3">Cara Menghindari Perilaku Zalim</h2>
+
+              <div class="space-y-2.5">
+                ${cara.map(c => `
+                  <div class="flex items-start gap-3 p-3 rounded-2xl bg-white border border-emerald-200 shadow-sm">
+                    <div class="w-10 h-10 shrink-0 rounded-xl bg-emerald-100 flex items-center justify-center text-xl">${c.icon}</div>
+                    <div>
+                      <h3 class="font-bold text-emerald-900 text-xs sm:text-sm">${c.title}</h3>
+                      <p class="text-xs text-slate-600 mt-0.5">${c.desc}</p>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+            ${footerBadge(12)}
+          `;
+
+        // HALAMAN 13: AYO MENONTON VIDEO!
+        case 13:
+          return `
+            <div>
+              <div class="flex items-center gap-2 mb-2">
+                <span class="px-3 py-1 rounded-full bg-sky-100 text-sky-800 text-[11px] font-bold uppercase">Bagian 3 • Video Pembelajaran</span>
+              </div>
+              <h2 class="font-display font-bold text-xl sm:text-2xl text-teal-800 mb-1">Ayo Menonton Video!</h2>
+              <p class="text-xs text-slate-600 mb-2">Video Animasi: <strong>"Menghindari Perilaku Zalim"</strong> (Durasi ±6 menit 10 detik)</p>
+
+              <!-- Area Pemutar Video HTML5 -->
+              <div class="bg-slate-900 rounded-2xl overflow-hidden shadow-md border border-slate-700 mb-2.5">
+                <video id="lesson-video" controls class="w-full max-h-48 bg-black" ${uploadedVideoURL ? `src="${uploadedVideoURL}"` : ''}>
+                  Browser Anda tidak mendukung pemutar video HTML5.
+                </video>
+                ${!uploadedVideoURL ? `
+                  <div id="video-placeholder-note" class="px-3 py-2 bg-slate-800 text-[11px] text-amber-300 flex items-center justify-between gap-2">
+                    <span>📁 Sisipkan file video MP4 untuk memutar langsung.</span>
+                  </div>
+                ` : ''}
+              </div>
+
+              <!-- Tombol Unggah/Sisipkan MP4 Lokal -->
+              <label class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold cursor-pointer shadow transition mb-3">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5-5m0 0l5 5m-5-5v12"/></svg>
+                <span>Pilih / Sisipkan File Video MP4</span>
+                <input type="file" accept="video/mp4" onchange="handleVideoUpload(event)" class="hidden" />
+              </label>
+
+              <!-- Daftar 9 Adegan Akordeon -->
+              <h3 class="font-bold text-teal-900 text-xs mb-1.5">Alur 9 Adegan Video (Klik untuk melihat ringkasan):</h3>
+              <div class="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+                ${videoScenes.map(sc => `
+                  <details class="bg-white border border-teal-100 rounded-xl overflow-hidden group">
+                    <summary class="px-3 py-2 text-xs font-semibold text-slate-700 cursor-pointer flex items-center justify-between hover:bg-teal-50">
+                      <span><strong class="text-teal-700">${sc.no}.</strong> ${sc.title}</span>
+                      <span class="text-[10px] text-slate-400 font-mono">${sc.time}</span>
+                    </summary>
+                    <div class="px-3 pb-2.5 pt-1 text-[11px] text-slate-600 bg-teal-50/40 border-t border-teal-50 leading-relaxed">
+                      ${sc.desc}
+                    </div>
+                  </details>
+                `).join('')}
+              </div>
+            </div>
+            ${footerBadge(13)}
+          `;
+
+        // HALAMAN 14: AYO BERDISKUSI!
+        case 14:
+          return `
+            <div>
+              <div class="flex items-center gap-2 mb-2">
+                <span class="px-3 py-1 rounded-full bg-purple-100 text-purple-800 text-[11px] font-bold uppercase">Bagian 4 • Aktivitas & Evaluasi</span>
+              </div>
+              <h2 class="font-display font-bold text-2xl text-teal-800 mb-3">Ayo Berdiskusi!</h2>
+
+              <div class="bg-rose-50 border border-rose-200 rounded-2xl p-4 mb-3">
+                <div class="flex items-center gap-2 mb-1.5">
+                  <span class="text-xl">🏫</span>
+                  <h3 class="font-bold text-rose-900 text-sm">Studi Kasus di Kelas</h3>
+                </div>
+                <p class="text-xs text-slate-700 leading-relaxed">
+                  Saat jam istirahat, Budi mengambil pulpen kesayangan milik Andi dari atas meja tanpa izin. Ketika Andi menanyakannya, Budi malah berbohong dan menyembunyikan pulpen tersebut sehingga Andi tidak bisa menulis tugas dari guru.
+                </p>
+              </div>
+
+              <div class="space-y-3 bg-white p-4 rounded-2xl border border-teal-200 shadow-sm">
+                <div>
+                  <label class="block text-xs font-bold text-teal-900 mb-1">1. Termasuk bentuk kezaliman apakah perbuatan Budi?</label>
+                  <textarea id="diskusi-bentuk" rows="2" placeholder="Tulis jawaban kelompokmu..."
+                    class="w-full rounded-xl border border-slate-200 p-2 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500">${diskusiBentuk}</textarea>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-teal-900 mb-1">2. Bagaimana cara menyelesaikan masalah tersebut dengan baik?</label>
+                  <textarea id="diskusi-solusi" rows="2" placeholder="Tulis solusi terbaikmu..."
+                    class="w-full rounded-xl border border-slate-200 p-2 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500">${diskusiSolusi}</textarea>
+                </div>
+                <button onclick="saveDiskusi()" class="px-4 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs transition active:scale-95">
+                  Simpan Hasil Diskusi
+                </button>
+              </div>
+            </div>
+            ${footerBadge(14)}
+          `;
+
+        // HALAMAN 15: RANGKUMAN MATERI
+        case 15:
+          return `
+            <div>
+              <div class="flex items-center gap-2 mb-2">
+                <span class="px-3 py-1 rounded-full bg-purple-100 text-purple-800 text-[11px] font-bold uppercase">Bagian 4 • Aktivitas & Evaluasi</span>
+              </div>
+              <h2 class="font-display font-bold text-2xl text-teal-800 mb-3">Rangkuman Materi</h2>
+
+              <div class="space-y-2.5 text-xs">
+                <div class="p-3 rounded-xl bg-teal-50 border border-teal-200">
+                  <strong class="text-teal-900">1. Pengertian Zalim:</strong> Secara bahasa berarti meletakkan sesuatu bukan pada tempatnya. Secara istilah berarti melanggar hak Allah, diri sendiri, atau sesama.
+                </div>
+                <div class="p-3 rounded-xl bg-sky-50 border border-sky-200">
+                  <strong class="text-sky-900">2. Dalil Larangan:</strong> QS. Luqman: 13 (syirik adalah kezaliman besar), Hadis Qudsi HR. Muslim (larangan berbuat zalim), dan HR. Muslim (kezaliman adalah kegelapan di hari kiamat).
+                </div>
+                <div class="p-3 rounded-xl bg-amber-50 border border-amber-200">
+                  <strong class="text-amber-900">3. Tiga Macam Zalim:</strong> Zalim kepada Allah Swt., zalim kepada diri sendiri, dan zalim kepada sesama manusia.
+                </div>
+                <div class="p-3 rounded-xl bg-rose-50 border border-rose-200">
+                  <strong class="text-rose-900">4. Dampak:</strong> Mendapat dosa, menyakiti perasaan korban, merusak pertemanan, dan menimbulkan rasa tidak aman.
+                </div>
+                <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+                  <strong class="text-emerald-900">5. Cara Menghindari:</strong> Menjaga lisan, menghormati hak orang lain, meminta izin, meminta maaf & memperbaiki kesalahan, serta membela korban.
+                </div>
+              </div>
+            </div>
+            ${footerBadge(15)}
+          `;
+
+        // HALAMAN 16: KUIS INTERAKTIF BAGIAN 1 (SOAL 1-3)
+        case 16:
+          return `
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="px-3 py-1 rounded-full bg-purple-100 text-purple-800 text-[11px] font-bold uppercase">Kuis Interaktif</span>
+                <span class="text-xs font-bold text-teal-700">Soal 1 – 3</span>
+              </div>
+              <h2 class="font-display font-bold text-2xl text-teal-800 mb-3">Uji Pemahaman (Bag. 1)</h2>
+
+              <div class="space-y-3">
+                ${[1, 2, 3].map(num => renderQuizQuestion(num)).join('')}
+              </div>
+
+              <div class="mt-3 text-right">
+                <button onclick="nextPage()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shadow transition">
+                  Lanjut ke Soal 4–5 →
+                </button>
+              </div>
+            </div>
+            ${footerBadge(16)}
+          `;
+
+        // HALAMAN 17: KUIS INTERAKTIF BAGIAN 2 (SOAL 4-5 & HASIL)
+        case 17:
+          let scoreHtml = '';
+          if (quizSubmitted) {
+            let correctCount = 0;
+            for (let i = 1; i <= 5; i++) {
+              if (quizAnswers[i] === quizData[i].answer) correctCount++;
+            }
+            const score = correctCount * 20;
+            scoreHtml = `
+              <div class="mt-4 p-4 rounded-2xl ${score >= 60 ? 'bg-emerald-50 border-emerald-300' : 'bg-rose-50 border-rose-300'} border-2 text-center">
+                <p class="text-xs font-bold text-slate-600 uppercase">Skor Akhir Kamu</p>
+                <div class="font-display font-bold text-4xl ${score >= 60 ? 'text-emerald-600' : 'text-rose-600'} my-1">${score} / 100</div>
+                <p class="text-xs text-slate-700">Benar <strong>${correctCount}</strong> dari 5 soal. ${score === 100 ? 'Luar biasa, sempurna! 🌟' : 'Pelajari pembahasannya di tiap soal ya!'}</p>
+              </div>
+            `;
+          }
+
+          return `
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="px-3 py-1 rounded-full bg-purple-100 text-purple-800 text-[11px] font-bold uppercase">Kuis Interaktif</span>
+                <span class="text-xs font-bold text-teal-700">Soal 4 – 5 & Hasil</span>
+              </div>
+              <h2 class="font-display font-bold text-2xl text-teal-800 mb-3">Uji Pemahaman (Bag. 2)</h2>
+
+              <div class="space-y-3">
+                ${[4, 5].map(num => renderQuizQuestion(num)).join('')}
+              </div>
+
+              <div class="mt-4 flex flex-wrap gap-2">
+                <button onclick="checkQuiz()" class="flex-1 px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs shadow transition active:scale-95">
+                  ✅ Periksa Jawaban
+                </button>
+                <button onclick="resetQuiz()" class="px-4 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-xs transition active:scale-95">
+                  🔄 Ulangi Kuis
+                </button>
+              </div>
+
+              ${scoreHtml}
+            </div>
+            ${footerBadge(17)}
+          `;
+
+        // HALAMAN 18: REFLEKSI DIRI
+        case 18:
+          return `
+            <div>
+              <div class="flex items-center gap-2 mb-2">
+                <span class="px-3 py-1 rounded-full bg-purple-100 text-purple-800 text-[11px] font-bold uppercase">Bagian 4 • Aktivitas & Evaluasi</span>
+              </div>
+              <h2 class="font-display font-bold text-2xl text-teal-800 mb-2">Refleksi Diri</h2>
+              <p class="text-xs text-slate-600 mb-3">Jawablah pertanyaan berikut dengan jujur untuk memperbaiki diri:</p>
+
+              <div class="space-y-3 bg-white p-4 rounded-2xl border border-teal-200 shadow-sm">
+                <div>
+                  <label class="block text-xs font-bold text-teal-900 mb-1">1. Apa yang sudah saya pelajari hari ini?</label>
+                  <textarea id="ref-q1" rows="2" class="w-full rounded-xl border border-slate-200 p-2 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500">${refleksiData.q1 || ''}</textarea>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-teal-900 mb-1">2. Apakah saya pernah menyakiti orang lain?</label>
+                  <textarea id="ref-q2" rows="2" class="w-full rounded-xl border border-slate-200 p-2 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500">${refleksiData.q2 || ''}</textarea>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-teal-900 mb-1">3. Apa yang akan saya lakukan agar tidak berbuat zalim?</label>
+                  <textarea id="ref-q3" rows="2" class="w-full rounded-xl border border-slate-200 p-2 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500">${refleksiData.q3 || ''}</textarea>
+                </div>
+                <button onclick="saveRefleksi()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow transition active:scale-95">
+                  💾 Simpan Refleksi
+                </button>
+              </div>
+            </div>
+            ${footerBadge(18)}
+          `;
+
+        // HALAMAN 19: PESAN MORAL
+        case 19:
+          return `
+            <div class="flex-1 flex flex-col justify-center items-center text-center">
+              <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold uppercase mb-4">Pesan Moral</span>
+
+              <div class="w-full p-7 rounded-3xl bg-gradient-to-br from-teal-700 via-teal-600 to-emerald-600 text-white shadow-xl border-4 border-amber-300 relative overflow-hidden">
+                <div class="text-5xl text-amber-300 font-serif leading-none mb-2">“</div>
+                <p class="font-display font-bold text-xl sm:text-2xl leading-relaxed tracking-wide">
+                  Jangan menyakiti orang lain, karena setiap manusia memiliki hak untuk dihormati.
+                </p>
+                <div class="text-5xl text-amber-300 font-serif leading-none mt-2">”</div>
+                <div class="mt-4 pt-3 border-t border-white/25 text-xs text-teal-100">
+                  — Nilai Akhlak Mulia • PAI Kelas X SMA/MA —
+                </div>
+              </div>
+            </div>
+            ${footerBadge(19)}
+          `;
+
+        // HALAMAN 20: PENUTUP
+        case 20:
+          return `
+            <div class="flex-1 flex flex-col justify-between text-center">
+              <div>
+                <span class="px-3 py-1 rounded-full bg-teal-100 text-teal-800 text-[11px] font-bold uppercase">Penutup</span>
+                <h2 class="font-display font-bold text-2xl sm:text-3xl text-teal-800 mt-2">Terima Kasih!</h2>
+                <p class="text-xs sm:text-sm text-slate-600 mt-1 px-2">
+                  Semoga ilmu yang dipelajari bermanfaat dan menjadikan kita pribadi yang berakhlak mulia.
+                </p>
+              </div>
+
+              <div class="my-3">
+                ${svgPenutupCharacters}
+                <p class="text-[11px] text-teal-800 font-semibold mt-1.5">Raka dan Dika kembali berteman akrab bersama Pak Guru.</p>
+              </div>
+
+              <div class="bg-teal-50 border border-teal-200 rounded-2xl p-4">
+                <p class="font-bold text-teal-900 text-sm">Wassalamu’alaikum Warahmatullahi Wabarakatuh</p>
+                <p class="text-xs text-slate-500 mt-2">Penyusun Modul:</p>
+                <p class="font-display font-bold text-teal-700 text-lg">Apriyanti</p>
+                <button onclick="goToPage(1)" class="mt-3 px-5 py-2 rounded-full bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs shadow transition active:scale-95">
+                  ↺ Baca Ulang dari Awal
+                </button>
+              </div>
+            </div>
+            ${footerBadge(20)}
+          `;
+      }
+    }
+
+    function renderQuizQuestion(num) {
+      const q = quizData[num];
+      const selected = quizAnswers[num];
+      const isCorrect = selected === q.answer;
+
+      return `
+        <div class="bg-white p-3.5 rounded-2xl border ${quizSubmitted ? (isCorrect ? 'border-emerald-400 bg-emerald-50/30' : 'border-rose-400 bg-rose-50/30') : 'border-teal-200'} shadow-sm">
+          <p class="text-xs font-bold text-slate-800 mb-2">${num}. ${q.question}</p>
+          <div class="grid grid-cols-1 gap-1.5">
+            ${Object.entries(q.options).map(([key, label]) => {
+              let btnClass = "border-slate-200 bg-slate-50 hover:bg-teal-50 text-slate-700";
+              if (selected === key && !quizSubmitted) {
+                btnClass = "border-teal-600 bg-teal-100 text-teal-900 font-bold";
+              } else if (quizSubmitted) {
+                if (key === q.answer) {
+                  btnClass = "border-emerald-600 bg-emerald-100 text-emerald-900 font-bold";
+                } else if (selected === key && key !== q.answer) {
+                  btnClass = "border-rose-500 bg-rose-100 text-rose-900 font-bold";
+                }
+              }
+              return `
+                <button onclick="selectQuizOption(${num}, '${key}')"
+                  ${quizSubmitted ? 'disabled' : ''}
+                  class="w-full text-left px-3 py-1.5 rounded-xl border text-xs transition ${btnClass}">
+                  <strong>${key}.</strong> ${label}
+                </button>
+              `;
+            }).join('')}
+          </div>
+          ${quizSubmitted ? `
+            <div class="mt-2 p-2 rounded-lg text-[11px] ${isCorrect ? 'bg-emerald-100 text-emerald-900' : 'bg-rose-100 text-rose-900'}">
+              <strong>${isCorrect ? 'Benar!' : 'Kurang tepat.'}</strong> ${q.explanation}
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    // =====================================================
+    // FUNGSI INTERAKTIF
+    // =====================================================
+    function selectQuizOption(num, key) {
+      if (quizSubmitted) return;
+      quizAnswers[num] = key;
+      renderCurrentPageInstant();
+    }
+
+    function checkQuiz() {
+      const unanswered = Object.values(quizAnswers).filter(v => v === null).length;
+      if (unanswered > 0) {
+        showToast(`Masih ada ${unanswered} soal yang belum dijawab!`, "⚠️");
+        return;
+      }
+      quizSubmitted = true;
+      renderCurrentPageInstant();
+      showToast("Kuis selesai diperiksa!", "🎉");
+    }
+
+    function resetQuiz() {
+      for (let i = 1; i <= 5; i++) quizAnswers[i] = null;
+      quizSubmitted = false;
+      renderCurrentPageInstant();
+      showToast("Kuis diulang. Silakan jawab kembali!", "🔄");
+    }
+
+    function handleVideoUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      if (uploadedVideoURL) URL.revokeObjectURL(uploadedVideoURL);
+      uploadedVideoURL = URL.createObjectURL(file);
+      renderCurrentPageInstant();
+      showToast("Video MP4 siap diputar!", "🎬");
+    }
+
+    function saveObservasi() {
+      const val = document.getElementById('input-observasi').value;
+      observasiNote = val;
+      localStorage.setItem('pai_observasi_note', val);
+      showToast("Catatan pengamatan tersimpan!", "💾");
+    }
+
+    function saveDiskusi() {
+      diskusiBentuk = document.getElementById('diskusi-bentuk').value;
+      diskusiSolusi = document.getElementById('diskusi-solusi').value;
+      localStorage.setItem('pai_diskusi_bentuk', diskusiBentuk);
+      localStorage.setItem('pai_diskusi_solusi', diskusiSolusi);
+      showToast("Hasil diskusi tersimpan!", "💾");
+    }
+
+    function saveRefleksi() {
+      refleksiData = {
+        q1: document.getElementById('ref-q1').value,
+        q2: document.getElementById('ref-q2').value,
+        q3: document.getElementById('ref-q3').value
+      };
+      localStorage.setItem('pai_refleksi_zalim', JSON.stringify(refleksiData));
+      showToast("Refleksi diri berhasil disimpan!", "🌟");
+    }
+
+    // =====================================================
+    // NAVIGASI & ANIMASI PAGE FLIP
+    // =====================================================
+    function updateToolbarUI() {
+      document.getElementById('page-input').value = currentPage;
+      document.getElementById('btn-prev').disabled = currentPage <= 1;
+      document.getElementById('btn-next').disabled = currentPage >= TOTAL_PAGES;
+      document.getElementById('progress-bar').style.width = `${(currentPage / TOTAL_PAGES) * 100}%`;
+    }
+
+    function renderCurrentPageInstant() {
+      const pageEl = document.getElementById('book-page');
+      pageEl.innerHTML = renderPageContent(currentPage);
+      updateToolbarUI();
+    }
+
+    function goToPage(targetPage) {
+      targetPage = Math.max(1, Math.min(TOTAL_PAGES, Number(targetPage) || 1));
+      if (targetPage === currentPage || isAnimating) return;
+
+      const direction = targetPage > currentPage ? 'next' : 'prev';
+      const pageEl = document.getElementById('book-page');
+      isAnimating = true;
+      playFlipSound();
+
+      pageEl.classList.remove('flip-in-next', 'flip-in-prev', 'flip-out-next', 'flip-out-prev');
+      pageEl.classList.add(direction === 'next' ? 'flip-out-next' : 'flip-out-prev');
+
+      setTimeout(() => {
+        currentPage = targetPage;
+        pageEl.innerHTML = renderPageContent(currentPage);
+        pageEl.scrollTop = 0;
+        updateToolbarUI();
+
+        pageEl.classList.remove('flip-out-next', 'flip-out-prev');
+        pageEl.classList.add(direction === 'next' ? 'flip-in-next' : 'flip-in-prev');
+
+        setTimeout(() => {
+          pageEl.classList.remove('flip-in-next', 'flip-in-prev');
+          isAnimating = false;
+        }, 380);
+      }, 280);
+    }
+
+    function nextPage() {
+      if (currentPage < TOTAL_PAGES) goToPage(currentPage + 1);
+    }
+
+    function prevPage() {
+      if (currentPage > 1) goToPage(currentPage - 1);
+    }
+
+    function jumpFromInput(val) {
+      const num = parseInt(val, 10);
+      if (!isNaN(num)) goToPage(num);
+    }
+
+    // Navigasi Keyboard (Panah Kiri / Kanan)
+    document.addEventListener('keydown', (e) => {
+      if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+      if (e.key === 'ArrowRight') nextPage();
+      if (e.key === 'ArrowLeft') prevPage();
+    });
+
+    // Navigasi Swipe Layar Sentuh (HP / Tablet)
+    let touchStartX = 0;
+    const bookContainer = document.getElementById('book-page');
+    bookContainer.addEventListener('touchstart', (e) => {
+      touchStartX = e.changedTouches[0].screenX;
+    }, { passive: true });
+    bookContainer.addEventListener('touchend', (e) => {
+      const touchEndX = e.changedTouches[0].screenX;
+      const diff = touchStartX - touchEndX;
+      if (Math.abs(diff) > 65) {
+        if (diff > 0) nextPage();
+        else prevPage();
+      }
+    }, { passive: true });
+
+    // Inisialisasi Awal
+    renderCurrentPageInstant();
+  </script>
+</body>
+</html>
